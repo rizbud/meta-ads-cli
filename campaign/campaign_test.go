@@ -370,6 +370,52 @@ func TestCreateFullCampaignVideoAd(t *testing.T) {
 	}
 }
 
+func TestCreateFullCampaignExistingPostAd(t *testing.T) {
+	cfg := sampleConfig(t)
+	cfg.Ads = []config.AdConfig{
+		{
+			Name:           "Boosted Post",
+			ExistingPostID: "1425691490636712_122101152339563150",
+		},
+	}
+
+	f := &fakeAPI{}
+	res, err := CreateFullCampaign(f, cfg)
+	if err != nil {
+		t.Fatalf("CreateFullCampaign: %v", err)
+	}
+	if len(f.uploadImageCalls) != 0 || len(f.uploadVideoCalls) != 0 {
+		t.Errorf("expected no media uploads for an existing-post ad, got %d images, %d videos", len(f.uploadImageCalls), len(f.uploadVideoCalls))
+	}
+	if len(f.createCreativeCalls) != 1 {
+		t.Fatalf("creative calls = %d, want 1", len(f.createCreativeCalls))
+	}
+	if f.createCreativeCalls[0].ObjectStoryID != "1425691490636712_122101152339563150" {
+		t.Errorf("object story id = %q", f.createCreativeCalls[0].ObjectStoryID)
+	}
+	if len(res.Ads) != 1 {
+		t.Errorf("ads = %v, want 1", res.Ads)
+	}
+}
+
+func TestCreateFullCampaignPromotedObjectPropagates(t *testing.T) {
+	cfg := sampleConfig(t)
+	cfg.AdSet.OptimizationGoal = "OFFSITE_CONVERSIONS"
+	cfg.AdSet.PromotedObject = &config.PromotedObjectConfig{PixelID: "123456789012345", CustomEventType: "PURCHASE"}
+
+	f := &fakeAPI{}
+	if _, err := CreateFullCampaign(f, cfg); err != nil {
+		t.Fatalf("CreateFullCampaign: %v", err)
+	}
+	if len(f.createAdSetCalls) != 1 {
+		t.Fatalf("ad set calls = %d, want 1", len(f.createAdSetCalls))
+	}
+	promoted := f.createAdSetCalls[0].PromotedObject
+	if promoted == nil || promoted.PixelID != "123456789012345" || promoted.CustomEventType != "PURCHASE" {
+		t.Errorf("promoted object = %+v", promoted)
+	}
+}
+
 func TestAddAdToAdSetImage(t *testing.T) {
 	img := filepath.Join(t.TempDir(), "ad.png")
 	if err := os.WriteFile(img, []byte("png"), 0o644); err != nil {

@@ -1,0 +1,30 @@
+# Sales campaign that boosts an already-published, high-performing post
+# instead of uploading new creative. ABO (ad set budget, no campaign-level
+# budget), optimized for Purchase on your pixel/dataset, placements set
+# explicitly on Feed/Story/Reels across Facebook and Instagram (no
+# Advantage+ placements).
+
+campaign:
+  name: "Sales - Purchase - Boosted Post"
+  objective: OUTCOME_SALES
+  status: PAUSED
+
+ad_set:
+  name: "ABO - Broad ID"
+  daily_budget: 20000                 # Whole units for a zero-decimal currency (IDR 20.000/day)
+  optimization_goal: OFFSITE_CONVERSIONS
+  promoted_object:
+    pixel_id: "123456789012345"       # Your pixel/dataset ID
+    custom_event_type: PURCHASE
+  targeting:
+    age_min: 18
+    age_max: 65
+    genders: [0]
+    countries: ["ID"]
+    platforms: ["facebook", "instagram"]
+    facebook_positions: ["feed", "story", "reels"]
+    instagram_positions: ["stream", "story", "reels"]  # "stream" = IG feed
+
+ads:
+  - name: "Boosted Post - Best Performer"
+    existing_post_id: "PAGE_ID_POST_ID"  # object_story_id: "{page_id}_{post_id}"

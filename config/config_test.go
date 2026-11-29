@@ -306,7 +306,7 @@ func TestValidateConfigMissingImageOrVideo(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	if !strings.Contains(err.Error(), "ads[0].image or ads[0].video is required") {
+	if !strings.Contains(err.Error(), "ads[0].image, ads[0].video, or ads[0].existing_post_id is required") {
 		t.Errorf("error = %q", err)
 	}
 }
@@ -319,8 +319,56 @@ func TestValidateConfigBothImageAndVideo(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	if !strings.Contains(err.Error(), "cannot set both image and video") {
+	if !strings.Contains(err.Error(), "must set only one of image, video, or existing_post_id") {
 		t.Errorf("error = %q", err)
+	}
+}
+
+func TestValidateConfigExistingPostValid(t *testing.T) {
+	cfg := validConfig(t)
+	cfg.Ads[0].Image = ""
+	cfg.Ads[0].PrimaryText = ""
+	cfg.Ads[0].Headline = ""
+	cfg.Ads[0].Link = ""
+	cfg.Ads[0].ExistingPostID = "1342463495626807_1234567890"
+	if err := ValidateConfig(cfg); err != nil {
+		t.Fatalf("ValidateConfig: %v", err)
+	}
+}
+
+func TestValidateConfigExistingPostAndImageConflict(t *testing.T) {
+	cfg := validConfig(t)
+	cfg.Ads[0].ExistingPostID = "1342463495626807_1234567890"
+	err := ValidateConfig(cfg)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !strings.Contains(err.Error(), "must set only one of image, video, or existing_post_id") {
+		t.Errorf("error = %q", err)
+	}
+}
+
+func TestValidateConfigOffsiteConversionsRequiresPromotedObject(t *testing.T) {
+	cfg := validConfig(t)
+	cfg.AdSet.OptimizationGoal = "OFFSITE_CONVERSIONS"
+	err := ValidateConfig(cfg)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !strings.Contains(err.Error(), "ad_set.promoted_object.pixel_id is required") {
+		t.Errorf("error = %q", err)
+	}
+	if !strings.Contains(err.Error(), "ad_set.promoted_object.custom_event_type is required") {
+		t.Errorf("error = %q", err)
+	}
+}
+
+func TestValidateConfigOffsiteConversionsWithPromotedObject(t *testing.T) {
+	cfg := validConfig(t)
+	cfg.AdSet.OptimizationGoal = "OFFSITE_CONVERSIONS"
+	cfg.AdSet.PromotedObject = &PromotedObjectConfig{PixelID: "123", CustomEventType: "PURCHASE"}
+	if err := ValidateConfig(cfg); err != nil {
+		t.Fatalf("ValidateConfig: %v", err)
 	}
 }
 

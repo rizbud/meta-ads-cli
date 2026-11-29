@@ -55,6 +55,9 @@ ad_set:
   name: "My Ad Set"                  # required
   daily_budget: 1000                 # required; in cents for USD (1000 = $10/day), or whole units for zero-decimal currencies (18000 = IDR 18.000/day)
   optimization_goal: LINK_CLICKS     # default LINK_CLICKS
+  promoted_object:                   # required when optimization_goal is OFFSITE_CONVERSIONS
+    pixel_id: "123456789012345"     # your pixel/dataset ID
+    custom_event_type: PURCHASE      # event to optimize for (e.g. PURCHASE, LEAD)
   targeting:
     countries: ["US"]                # required
     age_min: 18                      # default 18
@@ -74,7 +77,7 @@ ads:
     description: ""                  # optional
     cta: LEARN_MORE                  # default LEARN_MORE
 
-  # Video / Reels ad example (mutually exclusive with image)
+  # Video / Reels ad example (mutually exclusive with image / existing_post_id)
   - name: "My Video Ad"              # required
     video: ./videos/reel.mp4         # required for video ads
     thumbnail: ./images/cover.png    # required for video ads (still cover image)
@@ -83,9 +86,13 @@ ads:
     link: "https://example.com"      # required
     description: ""                  # optional
     cta: LEARN_MORE                  # default LEARN_MORE
+
+  # Boosted existing-post ad (mutually exclusive with image / video)
+  - name: "My Boosted Post Ad"       # required
+    existing_post_id: "PAGE_ID_POST_ID"  # object_story_id "{page_id}_{post_id}"; reuses that post's own copy/media, so primary_text/headline/description/link are not required
 ```
 
-Open objectives: `OUTCOME_TRAFFIC`, `OUTCOME_AWARENESS`, `OUTCOME_ENGAGEMENT`, `OUTCOME_LEADS`, `OUTCOME_SALES`, `OUTCOME_APP_PROMOTION`. CTAs: `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `SHOP_NOW`, `BOOK_NOW`, `GET_OFFER`, `SUBSCRIBE`, `CONTACT_US`, `APPLY_NOW`, `WATCH_MORE`. `validate` reports any invalid objective/goal/CTA/status, missing required fields, and missing media files; defaults are applied in place.
+Open objectives: `OUTCOME_TRAFFIC`, `OUTCOME_AWARENESS`, `OUTCOME_ENGAGEMENT`, `OUTCOME_LEADS`, `OUTCOME_SALES`, `OUTCOME_APP_PROMOTION`. CTAs: `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `SHOP_NOW`, `BOOK_NOW`, `GET_OFFER`, `SUBSCRIBE`, `CONTACT_US`, `APPLY_NOW`, `WATCH_MORE`. `validate` reports any invalid objective/goal/CTA/status, missing required fields, and missing media files; defaults are applied in place. Each ad sets exactly one creative source: `image`, `video`+`thumbnail`, or `existing_post_id`.
 
 ## Command reference
 

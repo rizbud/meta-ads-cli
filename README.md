@@ -150,6 +150,9 @@ ad_set:
   name: "My Ad Set"
   daily_budget: 1000                # In cents. 1000 = $10/day
   optimization_goal: LINK_CLICKS    # LINK_CLICKS | IMPRESSIONS | REACH | LANDING_PAGE_VIEWS | APP_INSTALLS | OFFSITE_CONVERSIONS | LEAD_GENERATION
+  promoted_object:                  # Required when optimization_goal is OFFSITE_CONVERSIONS
+    pixel_id: "123456789012345"    # Your pixel/dataset ID
+    custom_event_type: PURCHASE     # The conversion event to optimize for
   targeting:
     age_min: 18                     # Optional (defaults: 18, 65, genders [0])
     age_max: 65
@@ -178,11 +181,22 @@ ads:
     headline: "Your Headline"
     cta: SHOP_NOW
     link: "https://example.com"
+
+  - name: "My Boosted Post Ad"       # Reuses an already-published post instead of new creative
+    existing_post_id: "PAGE_ID_POST_ID"  # object_story_id: "{page_id}_{post_id}"
 ```
 
 **CTA Options:** `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `SHOP_NOW`, `BOOK_NOW`, `GET_OFFER`, `SUBSCRIBE`, `CONTACT_US`, `APPLY_NOW`, `WATCH_MORE`
 
-Each ad is either an image ad (`image`) or a video ad (`video` + `thumbnail`) — set exactly one. Video ads are uploaded via the Marketing API's `/advideos` endpoint and processed asynchronously by Meta; the ad creative is created immediately after upload, which is normally fine, but if Meta rejects it with a "video not ready" style error, wait a minute and re-run.
+Each ad sets exactly one creative source: an image ad (`image`), a video ad (`video` + `thumbnail`), or a boosted existing post (`existing_post_id`). Video ads are uploaded via the Marketing API's `/advideos` endpoint and processed asynchronously by Meta; the ad creative is created immediately after upload, which is normally fine, but if Meta rejects it with a "video not ready" style error, wait a minute and re-run.
+
+### Boosting an existing post
+
+Set `ads[].existing_post_id` to the post's `object_story_id` — `{page_id}_{post_id}` — instead of `image`/`video`. The ad reuses that post's existing copy, media, and engagement as-is, so `primary_text`, `headline`, `description`, and `link` are not required (and are ignored) for that ad. Find the ID from the post's permalink or via `GET /{page-id}/posts`.
+
+### Optimizing for a conversion event (e.g. Purchase)
+
+Set `ad_set.optimization_goal: OFFSITE_CONVERSIONS` and `ad_set.promoted_object` with your pixel (dataset) ID and the event to optimize for (e.g. `PURCHASE`, `LEAD`, `COMPLETE_REGISTRATION`). `validate` rejects `OFFSITE_CONVERSIONS` without a `promoted_object`.
 
 ## Commands
 

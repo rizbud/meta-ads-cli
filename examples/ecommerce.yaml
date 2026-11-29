@@ -10,6 +10,9 @@ ad_set:
   name: "Skincare Enthusiasts - Women 25-44"
   daily_budget: 2000                  # $20/day
   optimization_goal: OFFSITE_CONVERSIONS
+  promoted_object:
+    pixel_id: "123456789012345"       # Your pixel/dataset ID
+    custom_event_type: PURCHASE
   targeting:
     age_min: 25
     age_max: 44

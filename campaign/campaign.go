@@ -71,6 +71,13 @@ func CreateFullCampaign(client Creator, cfg *config.Config) (Result, error) {
 	if bidStrategy == "" {
 		bidStrategy = "LOWEST_COST_WITHOUT_CAP"
 	}
+	var promotedObject *api.PromotedObject
+	if cfg.AdSet.PromotedObject != nil {
+		promotedObject = &api.PromotedObject{
+			PixelID:         cfg.AdSet.PromotedObject.PixelID,
+			CustomEventType: cfg.AdSet.PromotedObject.CustomEventType,
+		}
+	}
 	adSetID, err := client.CreateAdSet(api.CreateAdSetParams{
 		Name:             cfg.AdSet.Name,
 		CampaignID:       campaignID,
@@ -79,6 +86,7 @@ func CreateFullCampaign(client Creator, cfg *config.Config) (Result, error) {
 		BillingEvent:     billingEvent,
 		BidStrategy:      bidStrategy,
 		Status:           status,
+		PromotedObject:   promotedObject,
 		Targeting: api.Targeting{
 			AgeMin:             cfg.AdSet.Targeting.AgeMin,
 			AgeMax:             cfg.AdSet.Targeting.AgeMax,
@@ -132,8 +140,12 @@ func AddAdToAdSet(client Creator, ad config.AdConfig, adSetID, status string) (A
 }
 
 // uploadAdMedia uploads an ad's image or video (with its cover thumbnail)
-// and returns the resulting image hash and/or video ID.
+// and returns the resulting image hash and/or video ID. An ad that boosts an
+// existing post (ExistingPostID set) has no media of its own to upload.
 func uploadAdMedia(client Creator, ad config.AdConfig) (imageHash, videoID string, err error) {
+	if ad.IsExistingPost() {
+		return "", "", nil
+	}
 	if ad.IsVideo() {
 		videoData, err := os.ReadFile(ad.Video)
 		if err != nil {
@@ -186,14 +198,15 @@ func createAdCreativeAndAd(client Creator, ad config.AdConfig, adSetID, imageHas
 		cta = "LEARN_MORE"
 	}
 	creativeID, err = client.CreateAdCreative(api.CreateAdCreativeParams{
-		Name:        ad.Name + " - Creative",
-		ImageHash:   imageHash,
-		VideoID:     videoID,
-		PrimaryText: strings.TrimSpace(ad.PrimaryText),
-		Headline:    ad.Headline,
-		Description: ad.Description,
-		Link:        ad.Link,
-		CTA:         cta,
+		Name:          ad.Name + " - Creative",
+		ImageHash:     imageHash,
+		VideoID:       videoID,
+		ObjectStoryID: ad.ExistingPostID,
+		PrimaryText:   strings.TrimSpace(ad.PrimaryText),
+		Headline:      ad.Headline,
+		Description:   ad.Description,
+		Link:          ad.Link,
+		CTA:           cta,
 	})
 	if err != nil {
 		return "", "", err

@@ -189,6 +189,47 @@ func TestCreateAdSet(t *testing.T) {
 	}
 }
 
+func TestCreateAdSetPromotedObject(t *testing.T) {
+	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, 200, map[string]string{"id": "set1"})
+	})
+	c := newClient(t, srv)
+
+	if _, err := c.CreateAdSet(CreateAdSetParams{
+		Name:             "My Set",
+		CampaignID:       "camp1",
+		DailyBudget:      1000,
+		OptimizationGoal: "OFFSITE_CONVERSIONS",
+		PromotedObject:   &PromotedObject{PixelID: "123456789012345", CustomEventType: "PURCHASE"},
+		Targeting:        Targeting{Countries: []string{"ID"}},
+	}); err != nil {
+		t.Fatalf("CreateAdSet: %v", err)
+	}
+	req := (*reqs)[0]
+	var promoted map[string]string
+	if err := json.Unmarshal([]byte(req.query.Get("promoted_object")), &promoted); err != nil {
+		t.Fatalf("promoted_object is not valid JSON: %v", err)
+	}
+	if promoted["pixel_id"] != "123456789012345" || promoted["custom_event_type"] != "PURCHASE" {
+		t.Errorf("promoted_object = %v", promoted)
+	}
+}
+
+func TestCreateAdSetNoPromotedObject(t *testing.T) {
+	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, 200, map[string]string{"id": "set1"})
+	})
+	c := newClient(t, srv)
+
+	if _, err := c.CreateAdSet(CreateAdSetParams{Name: "s", CampaignID: "c", DailyBudget: 100}); err != nil {
+		t.Fatalf("CreateAdSet: %v", err)
+	}
+	req := (*reqs)[0]
+	if req.query.Get("promoted_object") != "" {
+		t.Errorf("promoted_object = %q, want empty", req.query.Get("promoted_object"))
+	}
+}
+
 func TestCreateAdSetDefaultsTargeting(t *testing.T) {
 	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"id": "set1"})
@@ -263,6 +304,31 @@ func TestCreateAdCreative(t *testing.T) {
 	cta := linkData["call_to_action"].(map[string]any)
 	if cta["type"] != "LEARN_MORE" {
 		t.Errorf("cta type = %v", cta["type"])
+	}
+}
+
+func TestCreateAdCreativeExistingPost(t *testing.T) {
+	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, 200, map[string]string{"id": "cr1"})
+	})
+	c := newClient(t, srv)
+
+	id, err := c.CreateAdCreative(CreateAdCreativeParams{
+		Name:          "Creative",
+		ObjectStoryID: "1425691490636712_122101152339563150",
+	})
+	if err != nil {
+		t.Fatalf("CreateAdCreative: %v", err)
+	}
+	if id != "cr1" {
+		t.Errorf("id = %q, want cr1", id)
+	}
+	req := (*reqs)[0]
+	if req.query.Get("object_story_id") != "1425691490636712_122101152339563150" {
+		t.Errorf("object_story_id = %q", req.query.Get("object_story_id"))
+	}
+	if req.query.Get("object_story_spec") != "" {
+		t.Errorf("object_story_spec = %q, want empty when boosting an existing post", req.query.Get("object_story_spec"))
 	}
 }
 

@@ -341,6 +341,13 @@ type Targeting struct {
 	InstagramPositions []string
 }
 
+// PromotedObject ties an ad set's conversions to a pixel (dataset) and the
+// event it optimizes for, e.g. {PixelID: "123", CustomEventType: "PURCHASE"}.
+type PromotedObject struct {
+	PixelID         string
+	CustomEventType string
+}
+
 // CreateAdSetParams configures ad set creation.
 type CreateAdSetParams struct {
 	Name             string
@@ -350,6 +357,7 @@ type CreateAdSetParams struct {
 	BillingEvent     string
 	BidStrategy      string
 	Status           string
+	PromotedObject   *PromotedObject
 	Targeting        Targeting
 }
 
@@ -409,7 +417,7 @@ func (c *Client) CreateAdSet(p CreateAdSetParams) (string, error) {
 	}
 
 	targetingJSON, _ := json.Marshal(spec)
-	body, err := c.request(http.MethodPost, c.ActID()+"/adsets", url.Values{
+	params := url.Values{
 		"name":              {p.Name},
 		"campaign_id":       {p.CampaignID},
 		"daily_budget":      {fmt.Sprintf("%d", p.DailyBudget)},
@@ -418,7 +426,15 @@ func (c *Client) CreateAdSet(p CreateAdSetParams) (string, error) {
 		"bid_strategy":      {p.BidStrategy},
 		"status":            {p.Status},
 		"targeting":         {string(targetingJSON)},
-	})
+	}
+	if p.PromotedObject != nil {
+		promotedObjectJSON, _ := json.Marshal(map[string]string{
+			"pixel_id":          p.PromotedObject.PixelID,
+			"custom_event_type": p.PromotedObject.CustomEventType,
+		})
+		params.Set("promoted_object", string(promotedObjectJSON))
+	}
+	body, err := c.request(http.MethodPost, c.ActID()+"/adsets", params)
 	if err != nil {
 		return "", err
 	}
@@ -426,58 +442,65 @@ func (c *Client) CreateAdSet(p CreateAdSetParams) (string, error) {
 }
 
 // CreateAdCreativeParams configures ad creative creation. Set VideoID (plus
-// ImageHash as the video's cover thumbnail) for a video ad, or ImageHash
-// alone for an image ad.
+// ImageHash as the video's cover thumbnail) for a video ad, ImageHash alone
+// for an image ad, or ObjectStoryID alone to boost an already-published post
+// ("{page_id}_{post_id}") instead of building new creative.
 type CreateAdCreativeParams struct {
-	Name        string
-	ImageHash   string
-	VideoID     string
-	PrimaryText string
-	Headline    string
-	Description string
-	Link        string
-	CTA         string
+	Name          string
+	ImageHash     string
+	VideoID       string
+	ObjectStoryID string
+	PrimaryText   string
+	Headline      string
+	Description   string
+	Link          string
+	CTA           string
 }
 
 // CreateAdCreative creates an ad creative and returns its ID.
 func (c *Client) CreateAdCreative(p CreateAdCreativeParams) (string, error) {
-	callToAction := map[string]any{
-		"type":  p.CTA,
-		"value": map[string]any{"link": p.Link},
-	}
+	params := url.Values{"name": {p.Name}}
 
-	var data map[string]any
-	dataKey := "link_data"
-	if p.VideoID != "" {
-		dataKey = "video_data"
-		data = map[string]any{
-			"video_id":         p.VideoID,
-			"image_hash":       p.ImageHash,
-			"title":            p.Headline,
-			"message":          p.PrimaryText,
-			"link_description": p.Description,
-			"call_to_action":   callToAction,
-		}
+	if p.ObjectStoryID != "" {
+		params.Set("object_story_id", p.ObjectStoryID)
 	} else {
-		data = map[string]any{
-			"image_hash":     p.ImageHash,
-			"link":           p.Link,
-			"message":        p.PrimaryText,
-			"name":           p.Headline,
-			"description":    p.Description,
-			"call_to_action": callToAction,
+		callToAction := map[string]any{
+			"type":  p.CTA,
+			"value": map[string]any{"link": p.Link},
 		}
+
+		var data map[string]any
+		dataKey := "link_data"
+		if p.VideoID != "" {
+			dataKey = "video_data"
+			data = map[string]any{
+				"video_id":         p.VideoID,
+				"image_hash":       p.ImageHash,
+				"title":            p.Headline,
+				"message":          p.PrimaryText,
+				"link_description": p.Description,
+				"call_to_action":   callToAction,
+			}
+		} else {
+			data = map[string]any{
+				"image_hash":     p.ImageHash,
+				"link":           p.Link,
+				"message":        p.PrimaryText,
+				"name":           p.Headline,
+				"description":    p.Description,
+				"call_to_action": callToAction,
+			}
+		}
+
+		story := map[string]any{
+			dataKey:   data,
+			"page_id": c.PageID,
+		}
+		storyJSON, _ := json.Marshal(story)
+		params.Set("object_story_spec", string(storyJSON))
 	}
 
-	story := map[string]any{
-		dataKey:   data,
-		"page_id": c.PageID,
-	}
-	storyJSON, _ := json.Marshal(story)
-	body, err := c.request(http.MethodPost, c.ActID()+"/adcreatives", url.Values{
-		"name":              {p.Name},
-		"object_story_spec": {string(storyJSON)},
-	})
+	body, err := c.request(http.MethodPost, c.ActID()+"/adcreatives", params)
 	if err != nil {
 		return "", err
 	}

@@ -63,13 +63,22 @@ type CampaignConfig struct {
 
 // AdSetConfig holds the ad_set section of a config file.
 type AdSetConfig struct {
-	Name             string          `yaml:"name"`
-	DailyBudget      int             `yaml:"daily_budget"`
-	OptimizationGoal string          `yaml:"optimization_goal"`
-	BillingEvent     string          `yaml:"billing_event"`
-	BidStrategy      string          `yaml:"bid_strategy"`
-	Status           string          `yaml:"status"`
-	Targeting        TargetingConfig `yaml:"targeting"`
+	Name             string                `yaml:"name"`
+	DailyBudget      int                   `yaml:"daily_budget"`
+	OptimizationGoal string                `yaml:"optimization_goal"`
+	BillingEvent     string                `yaml:"billing_event"`
+	BidStrategy      string                `yaml:"bid_strategy"`
+	Status           string                `yaml:"status"`
+	PromotedObject   *PromotedObjectConfig `yaml:"promoted_object"`
+	Targeting        TargetingConfig       `yaml:"targeting"`
+}
+
+// PromotedObjectConfig ties an ad set's conversions to a pixel (dataset) and
+// the event optimized for. Required when optimization_goal is
+// OFFSITE_CONVERSIONS.
+type PromotedObjectConfig struct {
+	PixelID         string `yaml:"pixel_id"`
+	CustomEventType string `yaml:"custom_event_type"`
 }
 
 // TargetingConfig holds the targeting spec of an ad set.
@@ -94,20 +103,27 @@ type InterestConfig struct {
 // either an image ad (Image) or a video ad (Video + Thumbnail); exactly one
 // of Image or Video must be set.
 type AdConfig struct {
-	Name        string `yaml:"name"`
-	Image       string `yaml:"image"`
-	Video       string `yaml:"video"`
-	Thumbnail   string `yaml:"thumbnail"`
-	PrimaryText string `yaml:"primary_text"`
-	Headline    string `yaml:"headline"`
-	Description string `yaml:"description"`
-	CTA         string `yaml:"cta"`
-	Link        string `yaml:"link"`
+	Name           string `yaml:"name"`
+	Image          string `yaml:"image"`
+	Video          string `yaml:"video"`
+	Thumbnail      string `yaml:"thumbnail"`
+	ExistingPostID string `yaml:"existing_post_id"`
+	PrimaryText    string `yaml:"primary_text"`
+	Headline       string `yaml:"headline"`
+	Description    string `yaml:"description"`
+	CTA            string `yaml:"cta"`
+	Link           string `yaml:"link"`
 }
 
 // IsVideo reports whether the ad is a video ad rather than an image ad.
 func (a AdConfig) IsVideo() bool {
 	return a.Video != ""
+}
+
+// IsExistingPost reports whether the ad reuses an already-published post
+// (boosts it) instead of creating new creative from image/video.
+func (a AdConfig) IsExistingPost() bool {
+	return a.ExistingPostID != ""
 }
 
 // LoadConfig reads and parses a campaign YAML config file. Image, video, and
@@ -185,6 +201,14 @@ func ValidateConfig(c *Config) error {
 		if len(c.AdSet.Targeting.Countries) == 0 {
 			errs = append(errs, "ad_set.targeting.countries is required (e.g. ['US', 'CA'])")
 		}
+		if c.AdSet.OptimizationGoal == "OFFSITE_CONVERSIONS" {
+			if c.AdSet.PromotedObject == nil || c.AdSet.PromotedObject.PixelID == "" {
+				errs = append(errs, "ad_set.promoted_object.pixel_id is required when optimization_goal is OFFSITE_CONVERSIONS")
+			}
+			if c.AdSet.PromotedObject == nil || c.AdSet.PromotedObject.CustomEventType == "" {
+				errs = append(errs, "ad_set.promoted_object.custom_event_type is required when optimization_goal is OFFSITE_CONVERSIONS (e.g. PURCHASE)")
+			}
+		}
 	}
 
 	if len(c.Ads) == 0 {
@@ -220,15 +244,26 @@ func validateAd(ad AdConfig, prefix string) (errs []string, cta string) {
 	if ad.Name == "" {
 		errs = append(errs, prefix+".name is required")
 	}
-	if ad.Image == "" && ad.Video == "" {
-		errs = append(errs, prefix+".image or "+prefix+".video is required")
-	} else if ad.Image != "" && ad.Video != "" {
-		errs = append(errs, prefix+" cannot set both image and video")
+
+	sources := 0
+	if ad.Image != "" {
+		sources++
+	}
+	if ad.Video != "" {
+		sources++
+	}
+	if ad.ExistingPostID != "" {
+		sources++
+	}
+	if sources == 0 {
+		errs = append(errs, prefix+".image, "+prefix+".video, or "+prefix+".existing_post_id is required")
+	} else if sources > 1 {
+		errs = append(errs, prefix+" must set only one of image, video, or existing_post_id")
 	} else if ad.Image != "" {
 		if _, err := os.Stat(ad.Image); err != nil {
 			errs = append(errs, fmt.Sprintf("%s.image not found: %s", prefix, ad.Image))
 		}
-	} else {
+	} else if ad.Video != "" {
 		if _, err := os.Stat(ad.Video); err != nil {
 			errs = append(errs, fmt.Sprintf("%s.video not found: %s", prefix, ad.Video))
 		}
@@ -238,14 +273,19 @@ func validateAd(ad AdConfig, prefix string) (errs []string, cta string) {
 			errs = append(errs, fmt.Sprintf("%s.thumbnail not found: %s", prefix, ad.Thumbnail))
 		}
 	}
-	if ad.PrimaryText == "" {
-		errs = append(errs, prefix+".primary_text is required")
-	}
-	if ad.Headline == "" {
-		errs = append(errs, prefix+".headline is required")
-	}
-	if ad.Link == "" {
-		errs = append(errs, prefix+".link is required")
+
+	// An existing post already carries its own copy and link (if any), so
+	// the usual new-creative fields are not required for it.
+	if ad.ExistingPostID == "" {
+		if ad.PrimaryText == "" {
+			errs = append(errs, prefix+".primary_text is required")
+		}
+		if ad.Headline == "" {
+			errs = append(errs, prefix+".headline is required")
+		}
+		if ad.Link == "" {
+			errs = append(errs, prefix+".link is required")
+		}
 	}
 	cta = ad.CTA
 	if cta == "" {
