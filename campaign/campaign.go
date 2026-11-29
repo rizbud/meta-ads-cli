@@ -198,15 +198,16 @@ func createAdCreativeAndAd(client Creator, ad config.AdConfig, adSetID, imageHas
 		cta = "LEARN_MORE"
 	}
 	creativeID, err = client.CreateAdCreative(api.CreateAdCreativeParams{
-		Name:          ad.Name + " - Creative",
-		ImageHash:     imageHash,
-		VideoID:       videoID,
-		ObjectStoryID: ad.ExistingPostID,
-		PrimaryText:   strings.TrimSpace(ad.PrimaryText),
-		Headline:      ad.Headline,
-		Description:   ad.Description,
-		Link:          ad.Link,
-		CTA:           cta,
+		Name:                      ad.Name + " - Creative",
+		ImageHash:                 imageHash,
+		VideoID:                   videoID,
+		ObjectStoryID:             ad.ExistingPostID,
+		PrimaryText:               strings.TrimSpace(ad.PrimaryText),
+		Headline:                  ad.Headline,
+		Description:               ad.Description,
+		Link:                      ad.Link,
+		CTA:                       cta,
+		DisableMultiAdvertiserAds: ad.DisableMultiAdvertiserAds,
 	})
 	if err != nil {
 		return "", "", err

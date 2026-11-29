@@ -307,6 +307,44 @@ func TestCreateAdCreative(t *testing.T) {
 	}
 }
 
+func TestCreateAdCreativeDisableMultiAdvertiserAds(t *testing.T) {
+	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, 200, map[string]string{"id": "cr1"})
+	})
+	c := newClient(t, srv)
+
+	if _, err := c.CreateAdCreative(CreateAdCreativeParams{
+		Name:                      "Creative",
+		ObjectStoryID:             "1342463495626807_122110960029547760",
+		DisableMultiAdvertiserAds: true,
+	}); err != nil {
+		t.Fatalf("CreateAdCreative: %v", err)
+	}
+	req := (*reqs)[0]
+	var contextualMultiAds map[string]string
+	if err := json.Unmarshal([]byte(req.query.Get("contextual_multi_ads")), &contextualMultiAds); err != nil {
+		t.Fatalf("contextual_multi_ads is not valid JSON: %v", err)
+	}
+	if contextualMultiAds["enroll_status"] != "OPT_OUT" {
+		t.Errorf("enroll_status = %q, want OPT_OUT", contextualMultiAds["enroll_status"])
+	}
+}
+
+func TestCreateAdCreativeNoMultiAdvertiserAdsOptOutByDefault(t *testing.T) {
+	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, 200, map[string]string{"id": "cr1"})
+	})
+	c := newClient(t, srv)
+
+	if _, err := c.CreateAdCreative(CreateAdCreativeParams{Name: "Creative", ObjectStoryID: "1_2"}); err != nil {
+		t.Fatalf("CreateAdCreative: %v", err)
+	}
+	req := (*reqs)[0]
+	if req.query.Get("contextual_multi_ads") != "" {
+		t.Errorf("contextual_multi_ads = %q, want empty", req.query.Get("contextual_multi_ads"))
+	}
+}
+
 func TestCreateAdCreativeExistingPost(t *testing.T) {
 	srv, reqs := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"id": "cr1"})

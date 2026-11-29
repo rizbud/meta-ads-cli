@@ -103,16 +103,17 @@ type InterestConfig struct {
 // either an image ad (Image) or a video ad (Video + Thumbnail); exactly one
 // of Image or Video must be set.
 type AdConfig struct {
-	Name           string `yaml:"name"`
-	Image          string `yaml:"image"`
-	Video          string `yaml:"video"`
-	Thumbnail      string `yaml:"thumbnail"`
-	ExistingPostID string `yaml:"existing_post_id"`
-	PrimaryText    string `yaml:"primary_text"`
-	Headline       string `yaml:"headline"`
-	Description    string `yaml:"description"`
-	CTA            string `yaml:"cta"`
-	Link           string `yaml:"link"`
+	Name                      string `yaml:"name"`
+	Image                     string `yaml:"image"`
+	Video                     string `yaml:"video"`
+	Thumbnail                 string `yaml:"thumbnail"`
+	ExistingPostID            string `yaml:"existing_post_id"`
+	PrimaryText               string `yaml:"primary_text"`
+	Headline                  string `yaml:"headline"`
+	Description               string `yaml:"description"`
+	CTA                       string `yaml:"cta"`
+	Link                      string `yaml:"link"`
+	DisableMultiAdvertiserAds bool   `yaml:"disable_multi_advertiser_ads"`
 }
 
 // IsVideo reports whether the ad is a video ad rather than an image ad.

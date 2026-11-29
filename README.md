@@ -184,6 +184,7 @@ ads:
 
   - name: "My Boosted Post Ad"       # Reuses an already-published post instead of new creative
     existing_post_id: "PAGE_ID_POST_ID"  # object_story_id: "{page_id}_{post_id}"
+    disable_multi_advertiser_ads: true   # Optional. Opts this ad out of Meta's multi-advertiser ad units.
 ```
 
 **CTA Options:** `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `SHOP_NOW`, `BOOK_NOW`, `GET_OFFER`, `SUBSCRIBE`, `CONTACT_US`, `APPLY_NOW`, `WATCH_MORE`
@@ -193,6 +194,10 @@ Each ad sets exactly one creative source: an image ad (`image`), a video ad (`vi
 ### Boosting an existing post
 
 Set `ads[].existing_post_id` to the post's `object_story_id` — `{page_id}_{post_id}` — instead of `image`/`video`. The ad reuses that post's existing copy, media, and engagement as-is, so `primary_text`, `headline`, `description`, and `link` are not required (and are ignored) for that ad. Find the ID from the post's permalink or via `GET /{page-id}/posts`.
+
+### Multi-advertiser ads
+
+By default, Meta may enroll your ad into [multi-advertiser ad units](https://developers.facebook.com/documentation/ads-commerce/marketing-api/creative/multi-advertiser-ads) (showing it alongside other advertisers' ads in the same unit). Set `ads[].disable_multi_advertiser_ads: true` to opt a specific ad out (sets `contextual_multi_ads.enroll_status` to `OPT_OUT` on its creative). Leave it unset/`false` to keep Meta's default behavior.
 
 ### Optimizing for a conversion event (e.g. Purchase)
 

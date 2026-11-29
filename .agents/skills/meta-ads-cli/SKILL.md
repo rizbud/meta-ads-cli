@@ -90,6 +90,7 @@ ads:
   # Boosted existing-post ad (mutually exclusive with image / video)
   - name: "My Boosted Post Ad"       # required
     existing_post_id: "PAGE_ID_POST_ID"  # object_story_id "{page_id}_{post_id}"; reuses that post's own copy/media, so primary_text/headline/description/link are not required
+    disable_multi_advertiser_ads: true   # optional; opts out of Meta's multi-advertiser ad units (default: Meta's own default, currently opt-in)
 ```
 
 Open objectives: `OUTCOME_TRAFFIC`, `OUTCOME_AWARENESS`, `OUTCOME_ENGAGEMENT`, `OUTCOME_LEADS`, `OUTCOME_SALES`, `OUTCOME_APP_PROMOTION`. CTAs: `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `SHOP_NOW`, `BOOK_NOW`, `GET_OFFER`, `SUBSCRIBE`, `CONTACT_US`, `APPLY_NOW`, `WATCH_MORE`. `validate` reports any invalid objective/goal/CTA/status, missing required fields, and missing media files; defaults are applied in place. Each ad sets exactly one creative source: `image`, `video`+`thumbnail`, or `existing_post_id`.

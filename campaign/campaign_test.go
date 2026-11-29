@@ -370,6 +370,22 @@ func TestCreateFullCampaignVideoAd(t *testing.T) {
 	}
 }
 
+func TestCreateFullCampaignDisableMultiAdvertiserAdsPropagates(t *testing.T) {
+	cfg := sampleConfig(t)
+	cfg.Ads[0].DisableMultiAdvertiserAds = true
+
+	f := &fakeAPI{}
+	if _, err := CreateFullCampaign(f, cfg); err != nil {
+		t.Fatalf("CreateFullCampaign: %v", err)
+	}
+	if !f.createCreativeCalls[0].DisableMultiAdvertiserAds {
+		t.Errorf("ad 0 DisableMultiAdvertiserAds = false, want true")
+	}
+	if f.createCreativeCalls[1].DisableMultiAdvertiserAds {
+		t.Errorf("ad 1 DisableMultiAdvertiserAds = true, want false (not set in config)")
+	}
+}
+
 func TestCreateFullCampaignExistingPostAd(t *testing.T) {
 	cfg := sampleConfig(t)
 	cfg.Ads = []config.AdConfig{

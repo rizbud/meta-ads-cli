@@ -446,20 +446,26 @@ func (c *Client) CreateAdSet(p CreateAdSetParams) (string, error) {
 // for an image ad, or ObjectStoryID alone to boost an already-published post
 // ("{page_id}_{post_id}") instead of building new creative.
 type CreateAdCreativeParams struct {
-	Name          string
-	ImageHash     string
-	VideoID       string
-	ObjectStoryID string
-	PrimaryText   string
-	Headline      string
-	Description   string
-	Link          string
-	CTA           string
+	Name                      string
+	ImageHash                 string
+	VideoID                   string
+	ObjectStoryID             string
+	PrimaryText               string
+	Headline                  string
+	Description               string
+	Link                      string
+	CTA                       string
+	DisableMultiAdvertiserAds bool
 }
 
 // CreateAdCreative creates an ad creative and returns its ID.
 func (c *Client) CreateAdCreative(p CreateAdCreativeParams) (string, error) {
 	params := url.Values{"name": {p.Name}}
+
+	if p.DisableMultiAdvertiserAds {
+		contextualMultiAdsJSON, _ := json.Marshal(map[string]string{"enroll_status": "OPT_OUT"})
+		params.Set("contextual_multi_ads", string(contextualMultiAdsJSON))
+	}
 
 	if p.ObjectStoryID != "" {
 		params.Set("object_story_id", p.ObjectStoryID)
